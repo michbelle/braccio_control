@@ -24,6 +24,13 @@ cmake .. -DCMAKE_INSTALL_PREFIX=../../../.pixi/envs/default/
 cmake --build . --target install
 ```
 
+### moveit debug
+se fallisce l'import di qualche componente necessita di questo davanti al comando
+```bash
+LC_ALL=C 
+```
+
+
 
 ## install zenoh
 curl -L https://download.eclipse.org/zenoh/debian-repo/zenoh-public-key | sudo gpg --dearmor --yes --output /etc/apt/keyrings/zenoh-public-key.gpg

@@ -46,3 +46,6 @@ $ cargo build --bin zenohd --example z_sub --no-default-features --features tran
     Run zenohd on one terminal:
 
 $ RUST_LOG=debug ./target/debug/zenohd --no-multicast-scouting -l "serial//dev/tty.usbserial-0001#baudrate=115200" -l “tcp/127.0.0.1:7447”
+
+
+git submodule update --init --recursive

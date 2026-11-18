@@ -1,0 +1,4 @@
+[submodule "zenoh-pico"]
+	path = src/braccio_ctrl_firmware/lib/zenoh-pico
+	url = https://github.com/eclipse-zenoh/zenoh-pico.git
+    branch = release/1.10.1
