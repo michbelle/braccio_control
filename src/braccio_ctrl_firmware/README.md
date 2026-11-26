@@ -45,7 +45,19 @@ $ cargo build --bin zenohd --example z_sub --no-default-features --features tran
 
     Run zenohd on one terminal:
 
-$ RUST_LOG=debug ./target/debug/zenohd --no-multicast-scouting -l "serial//dev/tty.usbserial-0001#baudrate=115200" -l “tcp/127.0.0.1:7447”
+$ RUST_LOG=debug ./target/debug/zenohd --no-multicast-scouting -l "serial//dev/tty.usbserial-0001#baudrate=115200" -l "tcp/127.0.0.1:7447"
 
 
 git submodule update --init --recursive
+
+
+static void _z_espidf_uart_close(_z_sys_net_socket_t *sock) {
+    // The link layer may close a socket whose open failed halfway (e.g. serial
+    // handshake timeout) and already released the driver: closing must be
+    // idempotent to avoid spurious "uart driver error" / "ALREADY NULL" logs.
+    if (sock != NULL && uart_is_driver_installed(sock->_serial)) {
+        uart_wait_tx_done(sock->_serial, 1000 / portTICK_PERIOD_MS);
+        uart_flush(sock->_serial);
+        uart_driver_delete(sock->_serial);
+    }
+}

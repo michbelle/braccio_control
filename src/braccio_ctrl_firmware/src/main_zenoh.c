@@ -84,12 +84,16 @@ pca9685_dev_t pca9685_1;
 #include <zenoh-pico.h>
 
 #define Z_FEATURE_SUBSCRIPTION 1
+// #undef Z_FEATURE_LINK_SERIAL
+// #define Z_FEATURE_LINK_SERIAL 1
+#define USE_SERIAL 1
+// #undef Z_FEATURE_LINK_TCP
+// #define Z_FEATURE_LINK_TCP 0
 
 
-#define USE_SERIAL 0
 #if USE_SERIAL == 1
-    #define MODE "peer"
-    #define LOCATOR "serial/UART_0#baudrate=115200"
+    #define MODE "client"
+    #define LOCATOR "serial/UART_2#baudrate=115200"
 #else
     // #define MODE "client"
     // #define LOCATOR ""  // If empty, it will scout
@@ -314,23 +318,30 @@ void app_main() {
 
     // Initialize Zenoh Session and other parameters
     z_owned_config_t config;
-    z_config_default(&config);
-    zp_config_insert(z_loan_mut(config), Z_CONFIG_MODE_KEY, MODE);
-    if (strcmp(LOCATOR, "") != 0) {
-        if (strcmp(MODE, "client") == 0) {
-            zp_config_insert(z_loan_mut(config), Z_CONFIG_CONNECT_KEY, LOCATOR);
-        } else {
-            zp_config_insert(z_loan_mut(config), Z_CONFIG_LISTEN_KEY, LOCATOR);
-        }
-    }
-
     z_owned_session_t s;
 
-    // Open Zenoh session
+    // Open Zenoh session. z_open() consumes the config even when it fails, so it
+    // is rebuilt on every attempt. Keep retrying instead of aborting: the peer on
+    // the other end of the link (e.g. zenohd on the serial adapter) may not be up
+    // yet, and the serial INIT/ACK handshake gives up after a single timeout.
     printf("Opening Zenoh Session...");
-    if (z_open(&s, z_move(config), NULL) < 0) {
-        printf("Unable to open session!\n");
-        exit(-1);
+    while (1) {
+        z_config_default(&config);
+        zp_config_insert(z_loan_mut(config), Z_CONFIG_MODE_KEY, MODE);
+        // zp_config_insert(z_config_loan(&config), Z_CONFIG_PEER_KEY, z_string_make(PEER));
+        if (strcmp(LOCATOR, "") != 0) {
+            if (strcmp(MODE, "client") == 0) {
+                zp_config_insert(z_loan_mut(config), Z_CONFIG_CONNECT_KEY, LOCATOR);
+            } else {
+                zp_config_insert(z_loan_mut(config), Z_CONFIG_LISTEN_KEY, LOCATOR);
+            }
+        }
+
+        if (z_open(&s, z_move(config), NULL) >= 0) {
+            break;
+        }
+        printf("\nUnable to open session, retrying...\n");
+        vTaskDelay(1000 / portTICK_PERIOD_MS);
     }
     printf("OK\n");
 
